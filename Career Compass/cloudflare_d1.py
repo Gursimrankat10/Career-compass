@@ -124,29 +124,31 @@ class D1Database:
             _translate_database_error(error)
 
     def create_user(self, email, display_name, password_hash, created_at):
+        user_id = None
         try:
-            self._run_sync(
-                self._binding.batch(
-                    [
-                        self._binding.prepare(
-                            """INSERT INTO users
-                               (email, display_name, password_hash, theme, created_at)
-                               VALUES (?, ?, ?, 'dark', ?)"""
-                        ).bind(email, display_name, password_hash, created_at),
-                        self._binding.prepare(
-                            """INSERT INTO user_progress (user_id)
-                               SELECT id FROM users WHERE email = ?"""
-                        ).bind(email),
-                    ]
-                )
+            self.execute(
+                """INSERT INTO users
+                   (email, display_name, password_hash, theme, created_at)
+                   VALUES (?, ?, ?, 'dark', ?)""",
+                (email, display_name, password_hash, created_at),
             )
             row = self.execute(
                 "SELECT id FROM users WHERE email = ?", (email,)
             ).fetchone()
             if row is None:
                 raise RuntimeError("The account was created but could not be loaded.")
-            return row["id"]
+            user_id = row["id"]
+            self.execute(
+                "INSERT INTO user_progress (user_id) VALUES (?)", (user_id,)
+            )
+            return user_id
         except Exception as error:
+            if user_id is not None:
+                try:
+                    self.execute("DELETE FROM user_progress WHERE user_id = ?", (user_id,))
+                    self.execute("DELETE FROM users WHERE id = ?", (user_id,))
+                except Exception:
+                    pass
             _translate_database_error(error)
 
     def delete_user_account(self, user_id):
