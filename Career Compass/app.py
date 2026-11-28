@@ -6,6 +6,7 @@ import re
 import secrets
 import sqlite3
 import time
+import base64
 from datetime import date, datetime, timedelta
 from functools import wraps
 from pathlib import Path
@@ -22,7 +23,10 @@ from flask import (
     session,
     url_for,
 )
-from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.security import (
+    check_password_hash as _werkzeug_check_password_hash,
+    generate_password_hash as _werkzeug_generate_password_hash,
+)
 
 from careers import (
     CAREERS,
@@ -57,6 +61,68 @@ DATABASE = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "career_compass.d
 SECRET_KEY_FILE = BASE_DIR / ".career_compass_secret"
 LEGACY_TABLES = ("progress", "assessments", "task_completions", "mentor_messages")
 CLOUDFLARE_WORKER = os.environ.get("CLOUDFLARE_WORKERS") == "1"
+WORKER_PASSWORD_ITERATIONS = 600_000
+WORKER_PASSWORD_PREFIX = "cc-pbkdf2-sha256"
+
+
+def _worker_pbkdf2(password, salt, iterations):
+    """Derive password bits with Web Crypto, which is available in Workers."""
+    from js import Array, Object, Uint8Array, crypto
+    from pyodide.ffi import run_sync
+
+    password_bytes = password.encode("utf-8")
+    password_buffer = Uint8Array.new(len(password_bytes))
+    salt_buffer = Uint8Array.new(len(salt))
+    for index, value in enumerate(password_bytes):
+        password_buffer[index] = value
+    for index, value in enumerate(salt):
+        salt_buffer[index] = value
+
+    usages = Array.new()
+    usages.push("deriveBits")
+    key = run_sync(
+        crypto.subtle.importKey(
+            "raw", password_buffer, "PBKDF2", False, usages
+        )
+    )
+    parameters = Object.new()
+    parameters.name = "PBKDF2"
+    parameters.salt = salt_buffer
+    parameters.iterations = iterations
+    parameters.hash = "SHA-256"
+    derived = run_sync(crypto.subtle.deriveBits(parameters, key, 256))
+    output = Uint8Array.new(derived)
+    return bytes(int(output[index]) for index in range(32))
+
+
+def generate_password_hash(password):
+    if not CLOUDFLARE_WORKER:
+        return _werkzeug_generate_password_hash(password)
+    salt = secrets.token_bytes(16)
+    digest = _worker_pbkdf2(password, salt, WORKER_PASSWORD_ITERATIONS)
+    return "$".join(
+        (
+            WORKER_PASSWORD_PREFIX,
+            str(WORKER_PASSWORD_ITERATIONS),
+            base64.urlsafe_b64encode(salt).decode("ascii"),
+            base64.urlsafe_b64encode(digest).decode("ascii"),
+        )
+    )
+
+
+def check_password_hash(password_hash, password):
+    if not password_hash.startswith(WORKER_PASSWORD_PREFIX + "$"):
+        return _werkzeug_check_password_hash(password_hash, password)
+    try:
+        _prefix, iterations, encoded_salt, encoded_digest = password_hash.split("$", 3)
+        if int(iterations) != WORKER_PASSWORD_ITERATIONS:
+            return False
+        salt = base64.urlsafe_b64decode(encoded_salt.encode("ascii"))
+        expected = base64.urlsafe_b64decode(encoded_digest.encode("ascii"))
+        actual = _worker_pbkdf2(password, salt, WORKER_PASSWORD_ITERATIONS)
+    except (ValueError, TypeError, UnicodeError):
+        return False
+    return hmac.compare_digest(actual, expected)
 
 
 def load_secret_key(path=SECRET_KEY_FILE):
