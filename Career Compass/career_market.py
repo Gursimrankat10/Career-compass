@@ -452,3 +452,4 @@ def read_cached_insight(database, career_id, country_code):
         "updated_at": row["updated_at"],
         "stale": cached_insight_is_stale(row["updated_at"]),
     }
+
