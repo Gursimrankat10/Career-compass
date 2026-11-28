@@ -69,3 +69,4 @@ if __name__ == "__main__":
     except Exception:
         write_log(f"Supervisor stopped unexpectedly:\n{traceback.format_exc()}")
         raise
+
