@@ -7,6 +7,23 @@ dependencies = [
     "flask>=3.0,<4.0",
 ]
 
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = [
+    "app",
+    "career_market",
+    "careers",
+    "cloudflare_d1",
+    "cloudflare_worker",
+    "learning_engine",
+    "mentor_engine",
+    "server_supervisor",
+    "static_export",
+]
+
 [dependency-groups]
 dev = [
     "workers-py",
