@@ -9,3 +9,9 @@ career_compass.db-wal
 .career_compass_server.pid
 logs/
 static-site/
+.venv-workers/
+python_modules/
+node_modules/
+work/
+worker-build/
+
