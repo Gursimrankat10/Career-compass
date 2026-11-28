@@ -777,9 +777,7 @@ def register():
             try:
                 # PBKDF2 is available in the Cloudflare Pyodide runtime; Werkzeug's
                 # newer scrypt default is not supported by every Worker build.
-                password_hash = generate_password_hash(
-                    password, method="pbkdf2:sha256:600000"
-                )
+                password_hash = generate_password_hash(password)
                 created_at = datetime.now().isoformat(timespec="seconds")
                 if CLOUDFLARE_WORKER:
                     user_id = database.create_user(
