@@ -61,8 +61,9 @@ DATABASE = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "career_compass.d
 SECRET_KEY_FILE = BASE_DIR / ".career_compass_secret"
 LEGACY_TABLES = ("progress", "assessments", "task_completions", "mentor_messages")
 CLOUDFLARE_WORKER = os.environ.get("CLOUDFLARE_WORKERS") == "1"
-WORKER_PASSWORD_ITERATIONS = 600_000
-WORKER_PASSWORD_PREFIX = "cc-pbkdf2-sha256"
+WORKER_PASSWORD_ITERATIONS = 100_000
+WORKER_PASSWORD_ROUNDS = 6
+WORKER_PASSWORD_PREFIX = "cc-pbkdf2-sha256-chain6"
 
 
 def _worker_pbkdf2(password, salt, iterations):
@@ -85,13 +86,24 @@ def _worker_pbkdf2(password, salt, iterations):
             "raw", password_buffer, "PBKDF2", False, usages
         )
     )
-    parameters = Object.new()
-    parameters.name = "PBKDF2"
-    parameters.salt = salt_buffer
-    parameters.iterations = iterations
-    parameters.hash = "SHA-256"
-    derived = run_sync(crypto.subtle.deriveBits(parameters, key, 256))
-    output = Uint8Array.new(derived)
+    output = None
+    for round_number in range(WORKER_PASSWORD_ROUNDS):
+        round_salt = Uint8Array.new(len(salt) + 1)
+        for index, value in enumerate(salt):
+            round_salt[index] = value
+        round_salt[len(salt)] = round_number + 1
+        parameters = Object.new()
+        parameters.name = "PBKDF2"
+        parameters.salt = round_salt
+        parameters.iterations = iterations
+        parameters.hash = "SHA-256"
+        output = Uint8Array.new(
+            run_sync(crypto.subtle.deriveBits(parameters, key, 256))
+        )
+        if round_number + 1 < WORKER_PASSWORD_ROUNDS:
+            key = run_sync(
+                crypto.subtle.importKey("raw", output, "PBKDF2", False, usages)
+            )
     return bytes(int(output[index]) for index in range(32))
 
 
