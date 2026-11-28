@@ -185,3 +185,4 @@ class D1Database:
 
     def rollback(self):
         return None
+
