@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+career_compass.db
+career_compass.db-shm
+career_compass.db-wal
+.career_compass_secret
+.career_compass_server.pid
+logs/
+static-site/
