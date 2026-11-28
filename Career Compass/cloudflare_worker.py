@@ -72,3 +72,4 @@ class Default(WorkerEntrypoint):
 
         refreshed = refresh_stale_insights(database, api_key, career_by_id, worker_environment=env)
         print(f"Career insight refresh completed: {refreshed} reports refreshed.")
+
