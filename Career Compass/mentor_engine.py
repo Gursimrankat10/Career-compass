@@ -235,3 +235,4 @@ def task_mentor_reply(task, selected_career=None):
         "regulated or hands-on activity, use an appropriate qualified source and supervision. "
         "If one step feels unclear, ask me about that step and we can break it down further."
     )
+
