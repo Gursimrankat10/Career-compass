@@ -1,4 +1,14 @@
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-save-appearance]").forEach((control) => {
+    control.addEventListener("change", () => {
+      const form = control.form;
+      if (form && !form.dataset.saving) {
+        form.dataset.saving = "true";
+        form.requestSubmit();
+      }
+    });
+  });
+
   const taskList = document.querySelector(".task-list[data-plan-date]");
   if (taskList) {
     const planDate = taskList.dataset.planDate;
