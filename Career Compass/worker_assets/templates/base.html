@@ -10,7 +10,7 @@
   <meta name="theme-color" content="{% if ui_theme == 'dark' %}#101010{% else %}#f5f5f7{% endif %}">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <title>{% block title %}Career Compass{% endblock %} · Career Compass</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261201">
 </head>
 <body class="theme-{{ ui_theme }} accent-{{ ui_accent }}" data-accent="{{ ui_accent }}" style="--accent: {{ palette.accent }}; --accent-deep: {{ palette.deep }}; --accent-soft: {{ palette.soft }}; --accent-glow: {{ palette.glow }}; --accent-on: {{ palette.on_accent }}; --accent-on-dark: {{ palette.on_accent_dark }};">
   <div class="app-shell">
